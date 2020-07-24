@@ -39,7 +39,7 @@ An escape filter with 2 escape decoders is used to decode text escapes into non 
 
 ### Region wit
 
-Witnesses region. This contains manscripts sigla. 
+Witnesses region. This contains manuscripts sigla.
 
 ```json
 {
@@ -107,6 +107,10 @@ txt ita interpungendum esse censuit Piernavieja 1974
 ```
 
 Here, the text `1.8-9` would otherwise be misinterpreted as a lemma.
+
+## Region auth
+
+Authors (ancient or modern).
 
 ## Entry Region Filters
 
