@@ -37,6 +37,24 @@ An escape filter with 2 escape decoders is used to decode text escapes into non 
 
 ## Entry Region Detectors
 
+### Region ids
+
+IDs region. This contains a single `cmd` entry, opening the set, with the fragment and entry IDs in the source database.
+
+```json
+{
+    "Id": "region-detector.pattern",
+    "Options": {
+      "Tag": "ids",
+      "IsWholeRegionInA": true,
+      "IsAnchoredAtStart": true,
+      "PatternEntriesA": [
+        "cmd set-ids"
+      ]
+    }
+}
+```
+
 ### Region wit
 
 Witnesses region. This contains manuscripts sigla.
@@ -49,14 +67,31 @@ Witnesses region. This contains manuscripts sigla.
       "IsWholeRegionInA": true,
       "PatternEntriesA": [
         "prp italic=1",
-        "txt$^[TOGR]+$",
+        "txt$^[TOGR]+(,\\s*corr\\.\\s*[TOGR]+2?)?$",
         "prp italic=0"
       ]
     }
 }
 ```
 
-The pattern is an italic text including only letters `TOGR` in any order.
+The pattern is an italic text including only letters `TOGR` in any order, eventually followed by `, corr.` and the same letters plus an optional ending `2`. The former scenario fits cases like `R, corr. R2`.
+
+### Region ms
+
+Further manuscripts witnesses.
+
+```json
+{
+    "Id": "region-detector.pattern",
+    "Options": {
+      "Tag": "ms",
+      "IsWholeRegionInA": true,
+      "PatternEntriesA": [
+        "txt$^MS\\."
+      ]
+    }
+}
+```
 
 ### Region lem
 
@@ -110,7 +145,44 @@ Here, the text `1.8-9` would otherwise be misinterpreted as a lemma.
 
 ## Region auth
 
-Authors (ancient or modern).
+Authors (ancient or modern). This is just a first attempt at detecting this region:
+
+```json
+{
+    "Id": "region-detector.pattern",
+    "Options": {
+      "Tag": "auth",
+      "IsWholeRegionInA": true,
+      "OffsetA": 1,
+      "PatternEntriesA": [
+        "prp italic=1",
+        "txt$^[A-Z]",
+        "prp italic=0",
+        "txt$^[^0-9]",
+        "prp italic=1",
+        "txt$^\\s*[0-9]"
+      ]
+    }
+}
+```
+
+A first issue here is the case where another author follows, in the same text entry with the ending citation of the first (because both the author name and the citation are printed in italic), e.g.:
+
+```txt
+prp italic=1
+txt Aphthonius
+prp italic=0
+txt GL
+prp italic=1
+txt 6.148.22, Terentianus Maurus
+prp italic=0
+txt De Metris
+prp italic=1
+txt 2562, Isid.
+...
+```
+
+Here we have a first regular pattern Aphthonius GL 6.148.22, followed by a second author (`, Terentianus Maurus`) in the same ending text entry.
 
 ## Entry Region Filters
 
