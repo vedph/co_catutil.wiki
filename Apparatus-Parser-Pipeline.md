@@ -139,14 +139,14 @@ Witnesses region. This contains manuscripts sigla.
       "IsWholeRegionInA": true,
       "PatternEntriesA": [
         "prp italic=1",
-        "txt$^[TOGR]+(,\\s*corr\\.\\s*[TOGR]+2?)?$",
+        "txt$^[TOGRm2]+(,\\s*corr\\.\\s*[TOGRm2]?)?$",
         "prp italic=0"
       ]
     }
 }
 ```
 
-The pattern is an italic text including only letters `TOGR` in any order, eventually followed by `, corr.` and the same letters plus an optional ending `2`. The former scenario fits cases like `R, corr. R2`.
+The pattern is an italic text including only letters `TOGRm` in any order, where each letter can be followed by `2`; also, the letters are eventually followed by `, corr.` and the same letters: e.g. `R, corr. R2`.
 
 ### Region ms
 
