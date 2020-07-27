@@ -12,6 +12,8 @@ The entry reader reads entries from the MySql database imported from XLS files i
 
 ## Entry Filters
 
+### Escapes Filter
+
 ```json
 "EntryFilters": [
   {
@@ -34,6 +36,76 @@ An escape filter with 2 escape decoders is used to decode text escapes into non 
 
 - a decoder targets the ID escape added by the reader, producing a `set-ids` command from it.
 - another decoder targets the `_` Markdown escape, which toggles italic, producing a property entry from it.
+
+### Text Splitter Filter
+
+```json
+{
+  "Id": "entry-filter.txt-splitter",
+  "Options": {
+    "ContextPattern": [
+      "prp italic=1",
+      "txt$^[A-Z]",
+      "prp italic=0",
+      "txt$^[^0-9]",
+      "prp italic=1",
+      "txt$^\\s*[0-9][-.0-9a-z]*\\s*,\\s+[^\\s]"
+    ],
+    "ContextOffset": 5,
+    "IsTxtMergeEnabled": true,
+    "RepeatCount": -1,
+    "DividerPattern": ",\\s+",
+    "InsertedEntries": [
+      "txt , ",
+      "prp italic=1"
+    ]
+  }
+}
+```
+
+This filter splits a text in the context of an author specification (see below about the `auth` region). By virtue of this filter, a sequence like:
+
+```txt
+prp italic=1
+txt Aphth.
+prp italic=0
+txt GL
+prp italic=1
+txt 6.148.22, Ter.Maur.
+prp italic=0
+txt De Metris
+prp italic=1
+txt 2562, Isid.
+prp italic=0
+txt Orig.
+prp italic=1
+txt 6.12.3
+```
+
+becomes:
+
+```txt
+prp italic=1
+txt Aphth.
+prp italic=0
+txt GL
+prp italic=1
+txt 6.148.22, 
+prp italic=1
+txt Ter.Maur.
+prp italic=0
+txt De Metris
+prp italic=1
+txt 2562, 
+prp italic=1
+txt Isid.
+prp italic=0
+txt Orig.
+prp italic=1
+txt 6.12.3
+```
+
+where 2 text entries have been split (`6.148.22, Ter.Maur.` and `2562, Isid.`) to provide a more regular pattern for identifying the authors region.
 
 ## Entry Region Detectors
 
@@ -182,7 +254,7 @@ txt 2562, Isid.
 ...
 ```
 
-Here we have a first regular pattern Aphthonius GL 6.148.22, followed by a second author (`, Terentianus Maurus`) in the same ending text entry.
+Here we have a first regular pattern Aphthonius GL 6.148.22, followed by a second author (`, Terentianus Maurus`) in the same ending text entry. This issue should be mostly resolved by the application of the text splitter entry filter cited above, which splits an entry like `6.148.22, Terentianus Maurus` into `6.148.22, `, `prp italic=1`, and `Terentianus Maurus`, thus reducing this scenario to the more general one.
 
 ## Entry Region Filters
 
