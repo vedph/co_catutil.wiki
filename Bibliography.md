@@ -69,10 +69,6 @@ Form:
 
 4. final stop mark.
 
-TODO:
-
-- a paper or otherwise contained title is in U+2018 and U+2019 (`‘Catullus 66.1: dispexit or despexit?’, RhM 125, 135-7.` or `‘Casp. BarthI ad Cl. Claudiani quae exstant Animadversiones’, in: id., ClaudI Claudiani Poetae praegloriosissimi quae exstant (Hanoviae), as part II.`).
-
 Peculiarities:
 
 - sometimes a title is just a link to another record: in this case it starts with `see` + space (`see Ald. (1502)`).
