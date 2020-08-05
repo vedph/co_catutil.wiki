@@ -35,14 +35,21 @@ e.g. `a. 1460` for `anni 1460`; `a. 1460 ca.` for `anni 1460 circa` (eventually 
 
 Commonest form: `author work location` all in italic except for work (`_Caesius Bassus_ GL _6.261.21_`).
 
-## Scholars (sch)
+## Bibliographic References
 
-Form: `author yearkey+`, italic (e.g. `Scaliger 1577a`). Both are from bibliography.
+General form: `author yearkey+`, italic (e.g. `Scaliger 1577a`). Both are from bibliography.
 
 Peculiarities:
 
-- multiple: e.g. `Puccius 1502b 1502m 1502v 1502vi`; `Scaliger 1577 7 et 1577a` (separated by ` et `).
+- multiple works from the same author: e.g. `Puccius 1502b 1502m 1502v 1502vi`; `Scaliger 1577 7 et 1577a` (separated by ` et `).
 
 - eventually followed by location (e.g. `praeter ire L. Mueller 1870 xv`; `Vossius 1684 in comm.`; `scr. Riese 1884 in contextu et in lemmate`).
 
 - proper names and other terms of reference with Latin endings are conjugated: `Pontanus teste Mureto 1554` (against `Muretus 1554`) and `Dousa pater teste Dousa filio 1592 19` (against `Dousa filius 1592`).
+
+Detection strategy: use a `BiblioReferenceFinder` to detect the basic pattern `author year`. Whenever such pattern is detected:
+
+- eventually extend to other years if matching pattern `\s+[12][0-9]{3}[a-z]*` right after the detected reference.
+- when loading the index, expand selected entries with inflected counterparts, e.g. `Dousa pater` gets added also `Dousa patre`, etc.
+
+This should catch most of the bibliographic references, excluding their locations (which are not useful in searching), but including also cases like `Puccius 1502b 1502m 1502v 1502vi`. Eventually, we could provide additional patterns for cases like `Scaliger 1577 7 et 1577a`, but here we would require further analysis.

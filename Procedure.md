@@ -20,7 +20,7 @@ This creates the target database (named `catullus`), seeds it, and imports data 
 
 ## (2) Parse Text
 
-Parse the poems text lines in the MySql database saving a dump of Cadmus items with their tiled text parts into a set of JSON files.
+Parse the poems text lines in the MySql database saving a dump of Cadmus items with their tiled text parts into a set of JSON files. Also, the `itemId` column in the `line` table of the source database is updated so that it reflects the mapping between lines and their Cadmus items.
 
 ```ps1
 .\Catutil.exe parse-txt catullus c:\users\dfusi\desktop\co\items\
