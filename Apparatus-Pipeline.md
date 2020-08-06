@@ -112,13 +112,15 @@ Given that even the most detailed documentation provided by an author must be fa
 
 - `ids`: this is the text introduced by the entry reader when reading the source database. It is used to get the IDs of the fragment and entry records.
 - `wit`: witnesses: the main manuscripts.
-- `ms`: other manuscripts.
 - `lem`: the lemma is an important region, because it is the entry's value in the target model, and also defines its type. In general, an entry with a lemma is a variant (insertion, replacement, or deletion), whereas one without it is either a deletion (when the whole verse is being deleted) or a comment.
 - `del-lem`: a deletion annotation following a lemma.
 - `del-txt-rng`: a deletion of a text range, with references to the first and last words.
 - `del-rng`: a deletion of a text range without textual references.
 - `del-ln`: a deletion of the whole line.
 - `auth`: part of an annotation with reference to ancient author and work.
+- `x`: unmapped region. This is the region assigned to all the entries not mapped to any region up to this point in the pipeline.
+- `ms`: references to codices recentiores. These are nested inside another region.
+- `br`: bibliographic references. These are nested inside another region.
 
 The idea is that once all the most evident regions have been defined, all what remains should be treated as an annotation entry. The only structure we need in addition of its text is extracting eventual bibliographic references from it. This being a requirement of all the regions, it will be done once at the parser level.
 
@@ -174,21 +176,6 @@ Witnesses region. This contains manuscripts sigla.
 ```
 
 The pattern is an italic text including only letters `TOGRm` in any order, where each letter can be followed by `2`; also, the letters are eventually followed by `, corr.` and the same letters: e.g. `R, corr. R2`.
-
-### Region ms
-
-Further manuscripts witnesses.
-
-```json
-{
-  "Id": "region-detector.pattern",
-  "Options": {
-    "Tag": "ms",
-    "IsWholeRegionInA": true,
-    "PatternEntriesA": ["txt$^MS\\."]
-  }
-}
-```
 
 ### Region lem
 
@@ -389,20 +376,48 @@ txt 2562, Isid.
 
 Here we have a first regular pattern Aphthonius GL 6.148.22, followed by a second author (`, Terentianus Maurus`) in the same ending text entry. This issue should be mostly resolved by the application of the text splitter entry filter cited above, which splits an entry like `6.148.22, Terentianus Maurus` into `6.148.22,`, `prp italic=1`, and `Terentianus Maurus`, thus reducing this scenario to the more general one.
 
-## Entry Region Filters
+### Region x
 
-### Unmapped Regions Filter
-
-Maps to region `x` any sequence of entries not belonging to a region.
+Any entry or portion of entry not assigned to any region up to this point in the pipeline gets assigned to a default `x` region.
 
 ```json
 {
-  "Id": "region-filter.unmapped",
+  "Id": "region-detector.unmapped",
   "Options": {
-    "UnmappedRegionTag": "x"
+    "UnmappedRegionTag": "x",
+    "IsExcludePartialEnabled": true
   }
 }
 ```
+
+### Region ms
+
+Reference to codices recentiores, nested inside another region.
+
+```json
+{
+  "Id": "region-detector.co-ms-ref"
+}
+```
+
+### Region br
+
+Bibliographic reference (see [bibliography](https://github.com/vedph/co_catutil/wiki/Bibliography)), nested inside another region.
+
+```json
+{
+  "Id": "region-detector.co-biblio-ref",
+  "Options": {
+    "LookupFilePath": "c:\\users\\dfusi\\desktop\\co\\biblio-lookup.json"
+  }
+}
+```
+
+This detector has more logic than usual, as it relies on the bibliography found in the source Excel file, as extracted by Catutil `build-biblio` command. The bibliographic data is specified as the `LookupFilePath` property in its configuration. The longest possible sequence of characters matching any of the bibliographic references is assumed as a `br` region.
+
+## Entry Region Filters
+
+No entry region filter is currently used.
 
 ## Entry Region Parsers
 

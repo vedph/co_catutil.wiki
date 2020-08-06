@@ -78,11 +78,17 @@ Peculiarities:
 
 ## References Detection Strategy
 
-References to bibliography are scattered across the whole apparatus. They do not belong to specific regions only, as any type of variant or other annotation can contain them. This is reflected by the chosen Cadmus (MQDQ) apparatus model, where the `authors` property can be filled with data in any type of entry.
+References to bibliography or to codices recentiores are scattered across the whole apparatus. They do not belong to specific regions only, as any type of variant or other annotation can contain them. This is reflected by the chosen Cadmus (MQDQ) apparatus model, where the `authors` or `witnesses` properties can be filled with data in any type of entry.
 
-Thus, the strategy here is posposing the detection of such references to the last stage of the pipeline, i.e. the parsers, by providing them a shared functionality. In turn, this should rely on the bibliography read from the source XLS document, so that it can recognize each reference in the text.
+In the decoded entries, such references are thus usually found nested inside an already detected region. To ensure that they always appear as nested regions, and enable a region-based parsing strategy, the pipeline is configured as follows:
 
-To this end, we assume that:
+1. first, most regions are detected. All these regions span on the whole entry, or across several of them.
+2. then, all the entries not assigned to any region are assigned to a default region `x` (via an unmapped entries region detector).
+3. finally, regions for bibliography (`br`) and manuscripts (`ms`) are detected. This ensures that all such regions get nested, either inside a semantic region, or inside the generic default region `x`. Note that should we have placed the unmapped detector after this step, rather than before it, we would end up with a number of fragmented `x` regions, before and after each `ms` or `br`. This would break the semantic unit represented by the parent region where these nested regions are found. Instead, by detecting `x` regions before references, we end up with a single `x` region spanning one or more entries, and including any number of nested reference regions. That's why we place the unmapped entries region detector before references detector: in the pipeline order matters.
+
+This way we will be able to later add region parsers for any of the semantic regions, with the shared ability of handling nested reference regions inside them.
+
+In this context, the reference detector assumes that:
 
 - the Excel file is sorted by author, so that works belonging to the same author follow each other.
 - if the author has a single work, it is referenced by his name only, in the form "lastname" or "lastname, firstname" when a first name is specified.
@@ -92,4 +98,4 @@ The detection strategy is then:
 
 1. parse the Excel document with bibliographic data, extracting from it only authors and dates into a JSON document.
 2. load this document building an in-memory structure (trie) optimized for looking up all the references for each author's work, built as specified above.
-3. scan each apparatus entry's text by looking for any of the references in the trie. Whenever such a reference is found, it will be added to the `authors` property in the Cadmus apparatus.
+3. in the detector, scan each apparatus entry's text by looking for any of the references in the trie.
