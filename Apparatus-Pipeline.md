@@ -2,7 +2,7 @@
 
 ## Entry Reader
 
-The entry reader reads entries from the MySql database imported from XLS files in the previous stage, prefixing each text with an escape representing the entry and fragment IDs in the database. This escape has format `«#FID.EID»` where `FID`=fragment ID and `EID`=entry ID.
+The entry reader reads entries from the MySql database imported from XLS files in the previous stage, prefixing each text with an escape representing the entry and fragment IDs in the database. This escape has format `«#IID.FID.EID|LID»` where `IID`=item ID (GUID), `FID`=fragment ID (number), `EID`=entry ID (number), `LID`=line ID (string).
 
 ```json
 "EntryReader": {
@@ -168,14 +168,28 @@ Witnesses region. This contains manuscripts sigla.
     "IsWholeRegionInA": true,
     "PatternEntriesA": [
       "prp italic=1",
-      "txt$^[TOGRm2]+(,\\s*corr\\.\\s*[TOGRm2]?)?$",
+      "txt$^[TOGRm12]+(,\\s*corr\\.\\s*[TOGRm12]?)?,?\\s*$",
       "prp italic=0"
     ]
   }
 }
 ```
 
-The pattern is an italic text including only letters `TOGRm` in any order, where each letter can be followed by `2`; also, the letters are eventually followed by `, corr.` and the same letters: e.g. `R, corr. R2`.
+The pattern is an italic text including only letters `TOGRm` in any order, where each letter can be followed by `1` or `2`; also, the letters are eventually followed by `, corr.` and the same letters: e.g. `R, corr. R2`.
+
+Example:
+
+```txt
+cmd set-ids(i=ea755a5a-950d-4766-93ac-e43298e39a04, l=1.1, f=3, e=9)
+txt nouum
+prp italic=1
+txt OGR
+prp italic=0
+```
+
+Here the last text entry with its surrounding italic property entries is inside the `wit` region.
+
+TODO: there are some cases where italic is 0 rather than 1 for those sigla. This happens e.g. at #40 libelli. If this is by mistake, but happens a fair number of times, we could widen the above expression so that we just look for `prp italic` entries before and after the sigla, without setting an explicit value for it.
 
 ### Region lem
 
@@ -204,7 +218,7 @@ Lemma for a variant apparatus entry.
 })
 ```
 
-The lemma is anchored to the text beginning, and is defined by the `set-ids` command followed by italic=0 and a text including no digits. A variant of this pattern does not include the italic=0 property.
+The lemma is anchored to the text beginning, and is defined by the `set-ids` command followed by `italic=0` and a text including no digits. A variant of this pattern does not include the `italic=0` property.
 
 In both cases, the no-digits condition is there to avoid marking as lemmata texts like #97:
 
@@ -219,6 +233,18 @@ txt ita interpungendum esse censuit Piernavieja 1974
 ```
 
 Here, the text `1.8-9` would otherwise be misinterpreted as a lemma.
+
+Example:
+
+```txt
+cmd set-ids(i=ea755a5a-950d-4766-93ac-e43298e39a04, l=1.1, f=1, e=1)
+txt Cui
+prp italic=1
+txt OGR
+prp italic=0
+```
+
+Here `Cui` is the lemma.
 
 ### Region del-lem
 
@@ -446,5 +472,22 @@ As we have seen, we parse a single Excel apparatus entry at a time, which result
 The current apparatus entry and fragment are determined by reading their IDs (together with their item ID) from the head Proteus entry (`cmd set-ids`) of each set. Whenever the entry ID changes, we add a new entry, which becomes the current one. Whenever the fragment ID changes, we add a new fragment, which becomes the current one.
 
 Whenever starting a new set of decoded entries (which corresponds to a single CO apparatus entry), the parser (in our case, the `IdsRegionEntryParser`, as the `ids` region is granted to be the first region in each set) lends to the context also the current item ID. When the item ID changes, the current part (if any) can be considered as complete, and thus it gets saved. The parser context manages the output files by saving the current apparatus part whenever it is completed, or when the parsing process ends.
+
+The first parser to be considered is thus the `ids` region parser: this assumes that the only content of this region is a single command entry, with an argument for each ID. Its job is reading these arguments, and setting the corresponding IDs in the target context. It is this parser which adds each apparatus entry (with its container fragment) to the apparatus part, setting that entry as the current one:
+
+```json
+{
+  "Id": "entry-region-parser.co-ids"
+}
+```
+
+The `lem` region parser just assigns the (trimmed) lemma read from the single text entry in that region to the current entry value:
+
+```json
+{
+  "Id": "entry-region-parser.co-lem"
+}
+```
+
 
 TODO: pipeline end
