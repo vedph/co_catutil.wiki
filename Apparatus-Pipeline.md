@@ -421,7 +421,9 @@ No entry region filter is currently used.
 
 ## Entry Region Parsers
 
-Dump parser:
+### Dump
+
+When just dumping the pipeline results, we use a single dump parser for all the regions:
 
 ```json
 {
@@ -434,3 +436,15 @@ Dump parser:
 ```
 
 This parser just dumps the entries at the end of the pipeline, saving them into Excel files in the specified directory.
+
+### Save
+
+When we are required to model and save the parser results into Cadmus apparatus parts serialized into JSON files, we rather use a set of region parsers, one for each region. While the dump parser requires no context object to store its results, each parser here targets the current apparatus part in a parser context object (`ApparatusParserContext`). This context is designed to comply with the way we accumulate data up to their completion for each apparatus part.
+
+As we have seen, we parse a single Excel apparatus entry at a time, which results into a set of Proteus entries. These entries are sent through the Proteus pipeline, up to the parsers. Each region gets parsed, and the results get accumulated into the currently parsed entry. In turn, this is contained in the currently parsed fragment, which is one of the fragments of the apparatus part.
+
+The current apparatus entry and fragment are determined by reading their IDs (together with their item ID) from the head Proteus entry (`cmd set-ids`) of each set. Whenever the entry ID changes, we add a new entry, which becomes the current one. Whenever the fragment ID changes, we add a new fragment, which becomes the current one.
+
+Whenever starting a new set of decoded entries (which corresponds to a single CO apparatus entry), the parser (in our case, the `IdsRegionEntryParser`, as the `ids` region is granted to be the first region in each set) lends to the context also the current item ID. When the item ID changes, the current part (if any) can be considered as complete, and thus it gets saved. The parser context manages the output files by saving the current apparatus part whenever it is completed, or when the parsing process ends.
+
+TODO: pipeline end
