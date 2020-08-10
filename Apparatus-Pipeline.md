@@ -268,6 +268,16 @@ Deletion of the lemma. This region follows the `lem` region with a deletion anno
 }
 ```
 
+Example:
+
+```txt
+cmd set-ids(i=bfaac598-d3b6-4df3-9eaa-738a2aa9b909, l=2.2, f=36, e=103)
+txt in
+prp italic=0
+txt del. Dousa filius 1592 19
+prp italic=1
+```
+
 ### Region del-txt-rng
 
 Deletion of a range, expressed with the initial and final verse numbers in italic, separated by dash, and the initial and final words of the text span, separated by dash.
@@ -330,6 +340,15 @@ Deletion of a range, without textual references.
 }
 ```
 
+Example:
+
+```txt
+cmd set-ids(i=bfaac598-d3b6-4df3-9eaa-738a2aa9b909, l=2.5, f=43, e=125)
+prp italic=0
+txt 2.5-7 del. Trappes-Lomax 2012 634
+prp italic=1
+```
+
 ### Region del-ln
 
 Deletion of the whole verse targeted by the entry.
@@ -359,6 +378,15 @@ Deletion of the whole verse targeted by the entry.
     "PatternEntriesA": ["cmd set-ids", "txt$^hunc\\s+uersum\\s+del\\."]
   }
 })
+```
+
+Example:
+
+```txt
+cmd set-ids(i=bfaac598-d3b6-4df3-9eaa-738a2aa9b909, l=2.7, f=51, e=157)
+prp italic=1
+txt hunc uersum del. Tartara 1881 16
+prp italic=0
 ```
 
 ## Region auth
@@ -424,6 +452,16 @@ Reference to codices recentiores, nested inside another region.
 {
   "Id": "region-detector.co-ms-ref"
 }
+```
+
+Example:
+
+```txt
+cmd set-ids(i=ea755a5a-950d-4766-93ac-e43298e39a04, l=1.1, f=1, e=3)
+txt Quoi
+prp italic=1
+txt MS. 98 a. 1450 ca., MS. 122 a. 1460
+prp italic=0
 ```
 
 ### Region br
