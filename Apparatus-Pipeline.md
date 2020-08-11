@@ -501,7 +501,7 @@ txt hunc uersum del. Tartara 1881 16
 prp italic=0
 ```
 
-## Region auth
+### Region auth
 
 Part of an annotation with reference to an ancient author's work. This is just a first attempt at detecting this region:
 
@@ -639,5 +639,10 @@ The `lem` region parser just assigns the (trimmed) lemma read from the single te
 }
 ```
 
+Also, a normalized form of the lemma is saved in the corresponding apparatus entry field. Normalization is here targeted to comparing and searching text, and follows these principles:
+
+- any character different from whitespace, apostrophe, or letter is removed.
+- all the sequences of whitespaces are flattened into a single space. Initial or final spaces are removed.
+- all the letters are lowercased and any diacritic is removed.
 
 TODO: pipeline end
