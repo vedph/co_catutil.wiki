@@ -54,7 +54,7 @@ The `import-text` command can be used to create a MySql database filled with the
 
 The CO import flow is composed of several different parts, as schematized in the picture below:
 
-[[//images/flow.png|CO Import Flow]]
+[[/images/flow.png|CO Import Flow]]
 
 1. the original XLS files with text and apparatus are first remodeled by an *XLS text importer* component into a simple RDBMS database (here MySql). This allows analyzing and searching data with ease, thus providing a tool for detecting patterns. This first step splits the apparatus into groups of entries (corresponding to Cadmus layer part fragments) and single entries (each corresponding to a fragment's entry). This can be done easily, as the apparatus follows some conventions (pipes and colons) for signaling text divisions. Also, the typographic formatting (italic vs non-italic) is read and rewritten into Markdown conventions (underscores wrapping italic text).
 
@@ -98,7 +98,7 @@ The results of the dump pipeline are a set of Excel (XLSX) files, each including
 
 Each CO apparatus entry is decoded as a set of Proteus entries, and each set gets dumped into these Excel files. Sets are never split across different files, even when the file's entries count exceeds the defined treshold.
 
-[[//images/proteus-dump.png|Proteus Dump]]
+[[/images/proteus-dump.png|Proteus Dump]]
 
 In a Proteus Excel dump, each set beginning is marked by a yellow-background row with the set's ordinal number; columns are:
 
