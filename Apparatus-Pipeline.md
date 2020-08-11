@@ -1,5 +1,117 @@
 # Pipeline
 
+Parsing apparatus starts at the most atomic level we can attain from the input text as imported in the MySql database, i.e. the single entry (in the meaning defined above) in an apparatus. Thus, the input for the pipeline is just the MySql database got from the previous step in our flow.
+
+A first pipeline is built to provide as its output a detailed dump of the text being analyzed, in the form of a number of Excel files (XLSX). The dump is split into several Excel files only to avoid making them too big; at about 10,000 lines a new file is created, yet taking care not to split the dump of a single entry.
+
+If you open an Excel dump of these, you can see that each source text starts with a row with its ordinal number (#1, #2, etc.), in a yellow background.
+
+Inside each of these sets (each corresponding to a Cadmus entry), each Proteus entry is found in a row:
+
+- the `type` column tells you the entry type (text, property, command); if it's a text, the `txt` column contains it. If it's a property, the `pn`/`pv` columns tell you the property name and value (e.g. `italic=1`). If it's a command, the `cmd` column contains it with its arguments
+- the `rgn` column tells the name(s) of all the regions including that entry.
+
+For instance, consider this apparatus' entry:
+
+```txt
+Cui _OGR_, _Scholia Veronensia in Verg._ Ecl. _6.1_, _Caesius Bassus_ GL _6.261.21_, _Aphthonius_ GL _6.148.22, Terentianus Maurus_ De Metris _2562, Isid._ Orig. _6.12.3, Auson._ Ecl. _1.1_
+```
+
+This is the first entry of the group of entries in the apparatus text related to Catullus poem 1 line 1. Underscores here toggle italic, as per Markdown. This entry is the result of importing the XLS files into a RDBMS.
+
+The first Proteus entries got from the pipeline for the above sample text are like those:
+
+```txt
+cmd set-ids(f=1, e=1)
+txt Cui
+prp italic=1
+txt OGR
+prp italic=0
+txt ,
+prp italic=1
+txt Scholia Veronensia in Verg.
+prp italic=0
+...
+```
+
+Here we start with a command (`cmd`) which sets the IDs of this set (f=fragment ID, e=entry ID, both in the RDBMS).
+
+We then have an initial text (`Cui`) followed by the italic text `OGR` (wrapped in two properties -`prp`- entries, which set the italic property on and off); then a comma follows, and then another italic piece of text.
+
+As you can see, the input text is now represented by a list of Proteus entries (text, properties, and commands).
+
+In our workflow, a first, almost empty Proteus pipeline was set up to just spit out some Excel dumps, which list such entries. This pipeline contains these components (applied in this order):
+
+1. **entry reader**: a component which reads the imported RDBMS database entry by entry, and outputs a Proteus entry at a time. This is at the start of the pipeline, as each entry being output feeds the next modules in it.
+
+2. **entry filters**: a number of components used to filter the list of entries got from the entry reader (one at a time); in this case, we use a couple of escape filters to extract the database IDs (required to later provide the basis for a real data import) and convert Markdown underscores into property entries which toggle italic.
+
+3. **region detectors**: a number of components used to detect semantically marked regions inside the list of Proteus entries. For instance, to start with the easiest region, consider the text representing manuscript witnesses: it is italic, and it should contain only the letters of 1 or more manuscripts, which in our case are just `O`, `G`, and `R`. Thus, we can define this pattern for detecting it:
+
+- italic on;
+- text including only any letter from `OGR`;
+- italic off.
+
+This is right what is done by this fragment in the Proteus pipeline definition:
+
+```json
+  "EntryRegionDetectors": [
+    {
+       "Id": "region-detector.pattern",
+       "Options": {
+          "Tag": "wit",
+          "IsWholeRegionInA": true,
+          "PatternEntriesA": [
+            "prp italic=1",
+            "txt$^[OGR]+$",
+            "prp italic=0"
+          ]
+        }
+    }
+  ],
+```
+
+Here you can see that we are using a pattern-based region detector, which detects a region called "wit" (=witnesses) when the above pattern gets matched. The result is that any occurrence of these 3 Proteus entries get wrapped inside a `wit` region.
+
+The concept here is adding as many region detectors required to split the list of Proteus entries into semantically distinct subsets; later, a set of parser components will be able to parse each of these regions according to their nature and content, producing the data to be imported in Cadmus. This could be thought similar to text markup, but here we are not changing the text in any way, and our regions can freely nest and even overlap. This is only a way of segmenting text to later apply context-specific parsing to each detected region.
+
+4. **region filters**: a number of components used to refine the detected regions by filtering them. For instance, here we are filtering any subset of entries not wrapped into a region (in our sample, every entry except those under `wit`, which is the only region being detected) to wrap it into an "unknown" region named `x`. Here is the corresponding pipeline definition:
+
+```json
+  "EntryRegionFilters": [
+    {
+      "Id": "region-filter.unmapped",
+      "Options": {
+        "UnmappedRegionTag": "x"
+      }
+    }
+  ],
+```
+
+Thus, after this stage we expect that every Proteus entry either belongs to a `wit` or an `x` region. We do this because the region-based pipeline ends with a set of parsers targeting regions, so that any portion of text we want to take into account should be wrapped inside some region.
+
+5. **region parsers**: a number of components used to parse each detected region, providing the adequate actions for extracting and remodeling data from it as required by the target format. In the sample pipeline, we are using a parser component which does not really do any parsing, and gets applied to any region. Its only purpose is dumping the entries into Excel files, so that users can look at them to empirically define patterns and check the outcome of the pipeline:
+
+```json
+  "EntryRegionParsers": [
+    {
+      "Id": "entry-region-parser.excel-dump",
+      "Options": {
+        "MaxEntriesPerDumpFile": 10000,
+        "OutputDirectory": "c:\\users\\dfusi\\desktop\\co\\dump\\"
+      }
+    }
+  ]
+```
+
+Thus, executing this Proteus pipeline produces a set of Excel dumps from a MySql database. These dumps are an extremely useful tool for defining patterns, and thus building a parser capable of deducing the semantic role of each portion of text, whatever its original form and content.
+
+Once the pipeline has been completed and tested, we can just replace the dump parser with the parsers required for our regions to effectively import structured apparatus data into a Cadmus database.
+
+This defines a way of transforming data which can easily be approached by non specialists, in a heuristic, progressively refined processing flow. Proteus provides a lot of prebuilt modules for the pipeline, but being a modular framework it allows you to add your own modules wherever required, thus covering any complex input text. In most cases anyway you just end up defining the pipeline in a JSON file, and configuring its modules as needed.
+
+In the following sections, you will find a description of each part of the pipeline designed for processing CO apparatus.
+
 ## Entry Reader
 
 The entry reader reads entries from the MySql database imported from XLS files in the previous stage, prefixing each text with an escape representing the entry and fragment IDs in the database. This escape has format `«#IID.FID.EID|LID»` where `IID`=item ID (GUID), `FID`=fragment ID (number), `EID`=entry ID (number), `LID`=line ID (string).

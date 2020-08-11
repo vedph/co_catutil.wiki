@@ -29,21 +29,9 @@ MQDQ is already following a similar flow: it imports TEI documents (text and sta
 
 The main issue here is posed by the low structuring level of the original (XLS-based) CO apparatus, which is just a typographically formatted text, and should rather be semantically remodeled, with higher granularity. We thus have to focus on importing CO data into a Cadmus-based database.
 
-### Importing CO Data
+## XLS CO Source Files
 
-As for text and apparatus, importing CO data happens in two main steps:
-
-1. read the original XLS files and remodel them into a simple RDBMS database (here **MySql**). This allows analyzing and searching data with ease, thus providing a tool for detecting patterns. This first step splits the apparatus into groups of entries (corresponding to Cadmus layer part fragments) and single entries (each corresponding to a fragment's entry). This can be done easily, as the apparatus follows some conventions (pipes and colons) for signaling text divisions. Also, the typographic formatting (italic vs non-italic) is read and rewritten into Markdown conventions (underscores wrapping italic text).
-
-2. read each apparatus entry, as split and rewritten by the previous step, and incrementally apply **parsing**, so that semantic roles can be inferred from a combination of typographic formatting, text content, and context.
-
-The parsing process is based on a bigger infrastructure (codenamed _Proteus_) I created for other projects, requiring to remodel heavily typographically marked texts into semantic structures. Proteus has been applied to real-world projects related to big bilingual or monolingual dictionaries, documental archives, and paper-based critical editions (see D. Fusi, *Recovering Legacy in the Digital World: Tales and Tools*, «Rationes Rerum» 12 (2018) 203-262). Its main purpose is providing a framework to compose an incrementally built parsing pipeline, especially fit to complex texts where scarce or no documentation is available. In these cases, one usually starts with a few hypotheses about the most evident semantic roles inside the original text; then, he goes on by progressively refining and adding new detection rules, using a number of prebuilt or custom built modules which can chained at will. This allows to heuristically define a full parsing process, when you can examine the results at each single repetition pass, from the very beginning up to the end.
-
-The Proteus-based parsing pipeline includes any number of different types of modular software components; it is fully defined in a JSON file, where types, order and parameters of each component are specified.
-
-## XLS Source Files
-
-To start with, text and apparatus are originated in a number of Excel files (XLS format).
+At the source of the current CO edition, text and apparatus are originated in a number of Excel files (XLS format).
 
 Each of these files has a single sheet each, including 3 columns for each line's ID, text, and apparatus text. Usually each row corresponds to a single line; but sometimes a line row is followed by other rows lacking the line's ID and text, and representing the continuation of the apparatus text.
 
@@ -62,11 +50,31 @@ This configures a hierarchy which in terms of the Cadmus MQDQ apparatus model ca
 
 The `import-text` command can be used to create a MySql database filled with these entities.
 
-## Parsing Apparatus
+### Importing CO Data
 
-### Introducing Proteus
+The CO import flow is composed of several different parts, as schematized in the picture below:
 
-As for parsing, I tried to adopt a Proteus-based strategy, which has the advantage of leveraging a proven framework, built for scenarios like this.
+[[//images/flow.png|CO Import Flow]]
+
+1. the original XLS files with text and apparatus are first remodeled by an *XLS text importer* component into a simple RDBMS database (here MySql). This allows analyzing and searching data with ease, thus providing a tool for detecting patterns. This first step splits the apparatus into groups of entries (corresponding to Cadmus layer part fragments) and single entries (each corresponding to a fragment's entry). This can be done easily, as the apparatus follows some conventions (pipes and colons) for signaling text divisions. Also, the typographic formatting (italic vs non-italic) is read and rewritten into Markdown conventions (underscores wrapping italic text).
+
+2. the text imported in the MySql database is parsed by an *SQL text parser*, which outputs a set of JSON dumps with the Cadmus items and tiled text parts representing it. For each Catullus poem an item is generated with its text part, unless the poem is long; in this case, its text gets split into a number of different items, belonging to the same group. Splitting happens following an algorithm which privileges breaks when verse end and sentence end fall together, thus minimizing the probability of apparatus entries crossing the item's boundaries, which would not be allowed. Anyway, most of the poems are short enough and thus do not undergo splitting. The output JSON files are ready to be imported into a Cadmus database.
+
+3. the original CO bibliography in its own Excel (XLS) file is parsed and remodeled into a lookup list by the *XLS biblio lookup* component. This list, exported into a JSON file, can then be loaded and used by another component, the *bibliographic references finder*, which can detect bibliographic references inside a text (see [bibliography](https://github.com/vedph/co_catutil/wiki/Bibliography) for more).
+
+4. the apparatus imported in the MySql is parsed by a *Proteus pipeline* (see below), which according to how it's defined either dumps the results into a set of Excel files, or remodels and saves data into JSON files (representing apparatus layer parts), ready to be imported into a Cadmus database. Here, semantic roles in the original text can be inferred from a combination of typographic formatting, text content, and context. The pipeline includes an initial reader, which reads one entry at a time from its source (in this case the MySql database); a set of entry filters; a set of region detectors; and a set of region parsers.
+
+5. at this stage, we can use a *JSON importer* to import into a Cadmus database both the items and their apparatus parts.
+
+## Introducing Proteus
+
+The most complex issue in the import process is posed by the apparatus text, which has very little structure but should be remodeled into a more fine-grained semantic model.
+
+As for apparatus parsing, I adopted a framework of mine, named Proteus. This solution has the advantage of leveraging a proven framework, built for scenarios like this.
+
+Proteus was created for other projects, requiring to remodel heavily typographically marked texts into semantic structures. This framework has been applied to real-world projects related to big bilingual or monolingual dictionaries, documental archives, and paper-based critical editions (see D. Fusi, *Recovering Legacy in the Digital World: Tales and Tools*, «Rationes Rerum» 12 (2018) 203-262). Its main purpose is providing a framework to compose an incrementally built parsing pipeline, especially fit to complex texts where scarce or no documentation is available. In these cases, one usually starts with a few hypotheses about the most evident semantic roles inside the original text; then, he goes on by progressively refining and adding new detection rules, using a number of prebuilt or custom built modules which can chained at will. This allows to heuristically define a full parsing process, when you can examine the results at each single repetition pass, from the very beginning up to the end.
+
+The Proteus-based parsing *pipeline* includes any number of different types of modular software components; it is fully defined in a JSON file, where types, order and parameters of each component are specified.
 
 Essentially, Proteus reduces any source into a common model, represented by a flat list of "entries". A Proteus entry is either a piece of plain text, or a formatting property (e.g. italic), or more complex metadata conveyed by what I call "commands" with their arguments. You can imagine all this as the set of instructions to some rendering device, where you tell it to print some text (text), switch to italic (property), move to the next sheet (command), etc. So, there are just 3 types of entries: text, property, and command. Source data, whatever its format (word processor, spreadsheet, database, etc.) is reduced to a list of such entries.
 
@@ -76,120 +84,37 @@ The typical strategy is looking at the list and defining *regions* inside it, i.
 
 Once we have these regions, we can take a specialized action for each of them, which allows the software to extract the data, remodel them, and store the result in the target database. That's the task of components named region *parsers*. Each region can be handled by a specific parser.
 
-We thus have a pipeline where several different components take their place: we start from reading a source entry by entry; we can then eventually filter these entries; then we detect regions; we can then filter these regions; and finally we parse the result.
+We thus have a [pipeline](https://github.com/vedph/co_catutil/wiki/Apparatus-Pipeline) where several different components take their place: we start from reading a source entry by entry; we can then eventually filter these entries; then we detect regions; we can then filter these regions; and finally we parse the result.
 
-The concept is building this pipeline since the very beginning of our analysis, and then progressively enrich it by adding new components and refining their configuration. We can thus explore the data at the same time we are transforming it. To this end, the last component in the current pipeline is a dump parser, i.e. something which does not effectively remodel and store data, but just dumps the list of entries got from executing the pipeline up to that point. These dumps are in form of a set of Excel files.
+The concept is building this pipeline since the very beginning of our analysis, and then progressively enrich it by adding new components and refining their configuration. We can thus explore the data at the same time we are transforming it. This is why we are using two variants of the same pipeline, different only in their last part (the parsers):
 
-### The Proteus CO Pipeline
+- in the *first pipeline* (dump), we just have a dump parser, i.e. something which does not effectively remodel and store data, but just dumps the list of entries got from executing the pipeline up to that point. These dumps are in form of a set of Excel files.
 
-Parsing apparatus starts at the most atomic level we can attain from the input text as imported in the MySql database, i.e. the single entry (in the meaning defined above) in an apparatus. Thus, the input for the pipeline is just the MySql database got from the previous step in our flow.
+- in the *second pipeline* (save) we use a number of different parsers, one for each region. All the parsers share a context object which accumulates data for each apparatus part, and flushes it when required into a set of JSON files. These files will then be imported into a Cadmus database.
 
-A first pipeline is built to provide as its output a detailed dump of the text being analyzed, in the form of a number of Excel files (XLSX). The dump is split into several Excel files only to avoid making them too big; at about 10,000 lines a new file is created, yet taking care not to split the dump of a single entry.
+### Dump Pipeline Results
 
-If you open an Excel dump of these, you can see that each source text starts with a row with its ordinal number (#1, #2, etc.), in a yellow background.
+The results of the dump pipeline are a set of Excel (XLSX) files, each including at most about 10,000 entries. Splitting the dump into smaller files has the obvious advantage of making them easier to handle.
 
-Inside each of these sets (each corresponding to a Cadmus entry), each Proteus entry is found in a row:
+Each CO apparatus entry is decoded as a set of Proteus entries, and each set gets dumped into these Excel files. Sets are never split across different files, even when the file's entries count exceeds the defined treshold.
 
-- the `type` column tells you the entry type (text, property, command); if it's a text, the `txt` column contains it. If it's a property, the `pn`/`pv` columns tell you the property name and value (e.g. `italic=1`). If it's a command, the `cmd` column contains it with its arguments
-- the `rgn` column tells the name(s) of all the regions including that entry.
+[[//images/proteus-dump.png|Proteus Dump]]
 
-For instance, consider this apparatus' entry:
+In a Proteus Excel dump, each set beginning is marked by a yellow-background row with the set's ordinal number; columns are:
 
-```txt
-Cui _OGR_, _Scholia Veronensia in Verg._ Ecl. _6.1_, _Caesius Bassus_ GL _6.261.21_, _Aphthonius_ GL _6.148.22, Terentianus Maurus_ De Metris _2562, Isid._ Orig. _6.12.3, Auson._ Ecl. _1.1_
-```
+- `A`=index: the index of the entry in the set.
+- `B`=type: the type of the entry: `txt`=text, `prp`=property, `cmd`=command.
+- `C`=text value. Filled only for `txt` entries.
+- `D`, `E`=property name and value. Filled only for `prp` entries.
+- `F`=command. Filled only for `cmd` entries.
+- `G`=regions. Filled from data by region detectors in the pipeline. Every row included into a region has that region's extent and name listed here. The extent is represented by a pair of coordinates where the first number is the entry's index in its set, and the second is the character index in the text entry (this is 0 for non text entries). Both pairs are inclusive.
 
-This is the first entry of the group of entries in the apparatus text related to Catullus poem 1 line 1. Underscores here toggle italic, as per Markdown. This entry is the result of importing the XLS files into a RDBMS.
+In the above image sample you can see a portion of this dump:
 
-The first Proteus entries got from the pipeline for the above sample text are like those:
+- the first set is 7. As for all the sets, it starts with a set-ids command entry, which lists various IDs of the source data (as got from the MySql database). Its corresponding region is `ids`.
+- the text `lepidum <et>` is the lemma. As such, it has been included into a `lem` region.
+- for commodity reasons, all the other entries not included in any region are included in a default `x` region.
+- the second set, 8, has some nested regions: in this sample they are `br` regions, i.e. bibliographic references. For instance, at 8.3 you find the text entry `Postgate 1893a in contextu`, where `Postgate 1893a` is the reference. As such, it is included into a nested `br` region ranging from character 0 to character 13.
+- the third set provides samples of some other regions types, like `wit` for the main manuscript witnesses.
 
-```txt
-cmd set-ids(f=1, e=1)
-txt Cui
-prp italic=1
-txt OGR
-prp italic=0
-txt ,
-prp italic=1
-txt Scholia Veronensia in Verg.
-prp italic=0
-...
-```
-
-Here we start with a command (`cmd`) which sets the IDs of this set (f=fragment ID, e=entry ID, both in the RDBMS).
-
-We then have an initial text (`Cui`) followed by the italic text `OGR` (wrapped in two properties -`prp`- entries, which set the italic property on and off); then a comma follows, and then another italic piece of text.
-
-As you can see, the input text is now represented by a list of Proteus entries (text, properties, and commands).
-
-In our workflow, a first, almost empty Proteus pipeline was set up to just spit out some Excel dumps, which list such entries. This pipeline contains these components (applied in this order):
-
-1. **entry reader**: a component which reads the imported RDBMS database entry by entry, and outputs a Proteus entry at a time. This is at the start of the pipeline, as each entry being output feeds the next modules in it.
-
-2. **entry filters**: a number of components used to filter the list of entries got from the entry reader (one at a time); in this case, we use a couple of escape filters to extract the database IDs (required to later provide the basis for a real data import) and convert Markdown underscores into property entries which toggle italic.
-
-3. **region detectors**: a number of components used to detect semantically marked regions inside the list of Proteus entries. For instance, to start with the easiest region, consider the text representing manuscript witnesses: it is italic, and it should contain only the letters of 1 or more manuscripts, which in our case are just `O`, `G`, and `R`. Thus, we can define this pattern for detecting it:
-
-- italic on;
-- text including only any letter from `OGR`;
-- italic off.
-
-This is right what is done by this fragment in the Proteus pipeline definition:
-
-```json
-  "EntryRegionDetectors": [
-    {
-       "Id": "region-detector.pattern",
-       "Options": {
-          "Tag": "wit",
-          "IsWholeRegionInA": true,
-          "PatternEntriesA": [
-            "prp italic=1",
-            "txt$^[OGR]+$",
-            "prp italic=0"
-          ]
-        }
-    }
-  ],
-```
-
-Here you can see that we are using a pattern-based region detector, which detects a region called "wit" (=witnesses) when the above pattern gets matched. The result is that any occurrence of these 3 Proteus entries get wrapped inside a `wit` region.
-
-The concept here is adding as many region detectors required to split the list of Proteus entries into semantically distinct subsets; later, a set of parser components will be able to parse each of these regions according to their nature and content, producing the data to be imported in Cadmus. This could be thought similar to text markup, but here we are not changing the text in any way, and our regions can freely nest and even overlap. This is only a way of segmenting text to later apply context-specific parsing to each detected region.
-
-4. **region filters**: a number of components used to refine the detected regions by filtering them. For instance, here we are filtering any subset of entries not wrapped into a region (in our sample, every entry except those under `wit`, which is the only region being detected) to wrap it into an "unknown" region named `x`. Here is the corresponding pipeline definition:
-
-```json
-  "EntryRegionFilters": [
-    {
-      "Id": "region-filter.unmapped",
-      "Options": {
-        "UnmappedRegionTag": "x"
-      }
-    }
-  ],
-```
-
-Thus, after this stage we expect that every Proteus entry either belongs to a `wit` or an `x` region. We do this because the region-based pipeline ends with a set of parsers targeting regions, so that any portion of text we want to take into account should be wrapped inside some region.
-
-5. **region parsers**: a number of components used to parse each detected region, providing the adequate actions for extracting and remodeling data from it as required by the target format. In the sample pipeline, we are using a parser component which does not really do any parsing, and gets applied to any region. Its only purpose is dumping the entries into Excel files, so that users can look at them to empirically define patterns and check the outcome of the pipeline:
-
-```json
-  "EntryRegionParsers": [
-    {
-      "Id": "entry-region-parser.excel-dump",
-      "Options": {
-        "MaxEntriesPerDumpFile": 10000,
-        "OutputDirectory": "c:\\users\\dfusi\\desktop\\co\\dump\\"
-      }
-    }
-  ]
-```
-
-Thus, executing this Proteus pipeline produces a set of Excel dumps from a MySql database. These dumps are an extremely useful tool for defining patterns, and thus building a parser capable of deducing the semantic role of each portion of text, whatever its original form and content.
-
-Once the pipeline has been completed and tested, we can just replace the dump parser with the parsers required for our regions to effectively import structured apparatus data into a Cadmus database.
-
-This defines a way of transforming data which can easily be approached by non specialists, in a heuristic, progressively refined processing flow. Proteus provides a lot of prebuilt modules for the pipeline, but being a modular framework it allows you to add your own modules wherever required, thus covering any complex input text. In most cases anyway you just end up defining the pipeline in a JSON file, and configuring its modules as needed.
-
-You can read about the full apparatus pipeline [here](https://github.com/vedph/co_catutil/wiki/Apparatus-Pipeline).
+The whole file is generated with colors for better reading. As you can see, each type of entry has its own color.
