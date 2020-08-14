@@ -40,10 +40,11 @@ These lookup data will be required in parsing the apparatus, in order to detect 
 
 Parse the apparatus text from each fragment entry in the MySql database, using a specified Proteus pipeline.
 
-Currently, we use this command only for dumping Proteus entries into sets of Excel (XLSX) files. Once we have defined a complete pipeline, we will use the command to output JSON files with Cadmus apparatus layer parts dumps.
+This command is used twice: for dumping Proteus entries into sets of Excel (XLSX) files, and for providing JSON files with the dump of all the Cadmus apparatus layer parts, to be later imported into a database.
 
 ```ps1
 .\Catutil.exe parse-app catullus c:\users\dfusi\desktop\co\ProteusDump.json
+.\Catutil.exe parse-app catullus c:\users\dfusi\desktop\co\ProteusSave.json
 ```
 
 Please refer to the `Catutil` solution for that JSON file.
