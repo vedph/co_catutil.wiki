@@ -6,6 +6,7 @@ The details of the parsing process are listed in the log produced during that op
 
 In this log:
 
+- each item is preceded by a timestamp and a 3-letters category between `[]`, where e.g. `INF`=information, `WRN`=warning, `ERR`=error, etc.
 - the start of each Proteus entries set (=a single CO apparatus entry) is marked by an item like `--set #N` where `N` is the ordinal number of the set.
 - each region is listed with its index between `[]` followed by its tag.
 - the essential data stored into the target models are listed in item(s) beginning with `>` plus the region tag and the relevant properties modified for the model.
@@ -37,7 +38,7 @@ Here you can see that:
 1. in the first set (`--set #1`) the initial `ids` region triggers a new apparatus entry using the `set-ids` command arguments;
 2. the `lem` region parser extracts the lemma from it, and stores it in the entry's `Value`, plus its normalized form in the entry's `NormValue`;
 3. the `wit` region parser extracts the list of witnesses storing each of them separately into the entry's `Witnesses` property;
-4. the `x` region parser just drops this region, as it contains only punctuation and whitespace.
+4. the `x` region parser just drops this region, as it contains only punctuation and whitespace;
 5. the `auth` region parser extracts the ancient author citation, storing it in the entry's `Authors` property. Each citation is prefixed by `:` (a convention to easily distinguish between ancient and modern citations), and contains author, work, and location separated by comma.
 
 The corresponding portion of the output entry, shown below, is in a fragment located at `1.1` (=1st line of text, 1st "word" of that line). The location is possible here because of the `Cui` lemma found in the apparatus text, which is matched (in its normalized form, `normValue`) in the poem's text at the corresponding line.
