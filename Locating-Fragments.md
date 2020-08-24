@@ -6,9 +6,15 @@ In Cadmus instead we would rather want to attach each entry to its exact referen
 
 More generally, the wording in entries and their typologies are so various that attempting to provide an automated location procedure would be much more costly and error-prone than letting a human operator adjust it during editing.
 
-So, here the approach is minimalistic, and just wants to provide a location for those entries which have an evident clue (e.g. the word repeated literally, or with a few differences, from the source text, even though there might be corner cases where that word is repeated in the line), while assigning a fake, unique location to all the others.
+So, here the approach is minimalistic, and just provides a location for those entries having an evident clue (e.g. the word repeated literally, or with a few differences, from the source text, even though there might be corner cases where the same word is repeated in the line), while assigning a fake, unique location to all the others.
 
 The fake location always has the true value for its Y coordinate, while it starts numbering from 1000 for the X coordinate. This grants that such high values cannot reference any existing word in the line.
+
+Looking for something similar to the lemma in a text is not a trivial task, as usually fuzzy matching algorithms are applied to two texts as a whole, to determine their similarity expressed with a numeric score. In this case instead we want to look for a similar word everywhere inside a larger text; for instance, we may want to find `lepidum ex` inside `cui dono lepidum nouuom libellum`. If we search for the exact lemma we will find nothing; nor we can just compare the whole verse with a couple of words: not only because the lengths of the two texts are so different, but also because we would not be satisfied in knowing that they are similar. In fact, we want to find where in the larger text the lemma occurs; this is essential to be able to determine the location of the lemma, and thus to locate its fragment.
+
+Thus, my approach here is using a modified version of the famous Levenshtein string distance matching algorithm, capable of finding the portion of a larger string (the "haystack" in IT lingo) most similar to a smaller string (the "needle" to be found in that haystack), if any. This version provides a similarity score together with an approximate index and length inside the haystack text. When the similarity is above a predefined treshold (here 80%), this is considered a match, so that its first corresponding word is used for locating the lemma and its fragment. This might require adjustments, but it works for enough cases to be useful in avoiing too much manual work later during editing.
+
+## Entries and Fragments
 
 Given that often entries referring to the same lemma follow each other without an explicit text reference, the strategy is just looking for this text reference in the first entry of each fragment. When found, the whole fragment gets located according to that.
 
