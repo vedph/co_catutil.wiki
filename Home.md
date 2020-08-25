@@ -8,4 +8,5 @@ Welcome to the Catullus Online Utility Tools wiki!
 - [bibliography](https://github.com/vedph/co_catutil/wiki/Bibliography)
 - [references](https://github.com/vedph/co_catutil/wiki/References)
 - [apparatus pipeline](https://github.com/vedph/co_catutil/wiki/Apparatus-Pipeline)
+  - [locating fragments](https://github.com/vedph/co_catutil/wiki/Locating-Fragments.md)
   - [apparatus parsing result](https://github.com/vedph/co_catutil/wiki/Apparatus-Result)

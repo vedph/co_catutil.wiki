@@ -78,7 +78,7 @@ To sum up, focusing on the data and their processes we can summarize this flow i
 
 4. a Proteus pipeline (built of entry reader, entry filters, region detectors, region filters, and region parsers) is used to *parse* each apparatus entry's text into a set of Proteus entries.
 
-5. at the end of the pipeline, each set of Proteus entries is used as the source for *modeling* an apparatus entry, in the context of its fragment and apparatus layer part. We thus end up with a set of Cadmus items, each including a tiled text part and an apparatus layer part "stacked" on top of that text part.
+5. at the end of the pipeline, each set of Proteus entries is used as the source for *modeling* an apparatus entry, in the context of its fragment and apparatus layer part. An important process inside this modeling is represented by fragments *location*: the parser attempts to [locate](https://github.com/vedph/co_catutil/wiki/Locating-Fragments.md) each group of apparatus entries representing an apparatus layer part's fragment with reference to the corresponding line of text. We thus end up with a set of Cadmus items, each including a tiled text part and an apparatus layer part "stacked" on top of that text part.
 
 6. finally, all these items with their parts get imported into a Cadmus MongoDB database, ready to be edited in the Cadmus system.
 
