@@ -66,9 +66,25 @@ The CO import flow is composed of several different parts, as schematized in the
 
 5. at this stage, we can use a *JSON importer* to import into a Cadmus database both the items and their apparatus parts.
 
+To sum up, focusing on the data and their processes we can summarize this flow in the following picture:
+
+[[/images/processes.png|CO Processes]]
+
+1. starting from the source XLS files with text and apparatus in 3 columns, these data are split up to their explicitly defined minimum unit, and *imported* into a more manageable relational database (MySql). Text lines are saved with their separate poem and line IDs; apparatus texts are split into "fragments" and "entries" (using Cadmus terminology), i.e. into groups of apparatus entries, where each group refers to the same lemma. Still, these entries are just unstructured rich text.
+
+2. as for text, lines and their poem and line IDs get *remodeled* into a set Cadmus tiled text parts, each included in its Cadmus item. Longer texts are split into several parts and items.
+
+3. the bibliography XLS file gets *parsed* and remodeled into a bibliographic references lookup resource, to be used in the apparatus parsing pipeline.
+
+4. a Proteus pipeline (built of entry reader, entry filters, region detectors, region filters, and region parsers) is used to *parse* each apparatus entry's text into a set of Proteus entries.
+
+5. at the end of the pipeline, each set of Proteus entries is used as the source for *modeling* an apparatus entry, in the context of its fragment and apparatus layer part. We thus end up with a set of Cadmus items, each including a tiled text part and an apparatus layer part "stacked" on top of that text part.
+
+6. finally, all these items with their parts get imported into a Cadmus MongoDB database, ready to be edited in the Cadmus system.
+
 ## Introducing Proteus
 
-The most complex issue in the import process is posed by the apparatus text, which has very little structure but should be remodeled into a more fine-grained semantic model.
+The most complex issue in the import process is posed by the apparatus text, which has very little structure, but should be remodeled into a more fine-grained semantic model.
 
 As for apparatus parsing, I adopted a framework of mine, named Proteus. This solution has the advantage of leveraging a proven framework, built for scenarios like this.
 
