@@ -48,3 +48,12 @@ This command is used twice: for dumping Proteus entries into sets of *Excel (XLS
 ```
 
 Please refer to the `Catutil` solution for that JSON file.
+
+## (5) Import JSON
+
+Import the JSON files representing text and apparatus into a newly created Cadmus database.
+
+```ps1
+.\Catutil.exe import-json c:\users\dfusi\desktop\co\items\ *.json c:\users\dfusi\desktop\co\app\ *.json c:\users\dfusi\desktop\co\co-profile.json co -d
+.\Catutil.exe import-json c:\users\dfusi\desktop\co\items\ *.json c:\users\dfusi\desktop\co\app\ *.json c:\users\dfusi\desktop\co\co-profile.json co
+```
