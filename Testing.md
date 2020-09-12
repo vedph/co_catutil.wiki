@@ -142,6 +142,81 @@ As you can see, here the underlying convention is referencing an author by its l
 
 ## (4) Parse Apparatus
 
+The apparatus text of each entry gets parsed from the MySql database into:
+
+- a set of XLSX (Excel) files, used for diagnostic purposes as they dump all the Proteus entries handled by the pipeline.
+- a set of JSON files, with the apparatus parts to be injected in the corresponding items.
+
+The XLSX files are detailed dumps. You should refer to them to inspect how each apparatus entry gets parsed into a set of Proteus text, property, and command entries, and how semantically defined regions are detected on them.
+
+[[/images/proteus-dump.png|Proteus Dump]]
+
+In a Proteus Excel dump, each set beginning is marked by a yellow-background row with the set's ordinal number; columns are:
+
+- `A`=index: the index of the entry in the set.
+- `B`=type: the type of the entry: `txt`=text, `prp`=property, `cmd`=command.
+- `C`=text value. Filled only for `txt` entries.
+- `D`, `E`=property name and value. Filled only for `prp` entries.
+- `F`=command. Filled only for `cmd` entries.
+- `G`=regions. Filled from data by region detectors in the pipeline. Every row included into a region has that region's extent and name listed here. The extent is represented by a pair of coordinates where the first number is the entry's index in its set, and the second is the character index in the text entry (this is 0 for non text entries). Both pairs are inclusive.
+
+To start with, you should pick an apparatus entry from the MySql database (in the `entry` table), and examine it against the dump:
+
+1. get the entry's ID from the MySql table.
+
+2. locate the corresponding set in the Excel files. These follow the order of the entries, and contain about 10,000 rows per file. Each set starts with a set-ids command entry, whose arguments include several IDs. For instance, `set-ids(i=2939fa53-26d6-4f71-9091-fdf520ae1b1f, l=1.1, y=1, f=1, e=1)` lists the item ID (`i`), the line ID (`l`), the ordinal number of the line in the context of the poem (`y`), the fragment ID (`f`), and the apparatus entry ID (`e`).
+
+3. examine how the text was rendered into Proteus entries, remembering that in the source text `_` toggles italic.
+
+4. examine how sequences of entries were included into semantic regions. Regions marked with `x` are semantically unmarked; they can represent just connective text (e.g. spaces or punctuation), or be included in the currently parsed content, usually as notes. There might be parts which are mis-detected as the wrong region, mistakenly delimited, etc.
+
+To better understand the behavior of the pipeline, you can also inspect the log, which is full of information about this parsing process. Each entry in the log appears in a line, with its category: INF=information, WRN=warning, ERR=error. There should be no error; if any is present, we should trace it back to the offending context and understand its reason. Also, there should be no warning, unless for clearly defined patterns. For instance:
+
+```txt
+2020-09-11 13:06:35.466 +02:00 [INF] --set #9
+2020-09-11 13:06:35.470 +02:00 [INF] [0] ids
+2020-09-11 13:06:35.471 +02:00 [INF] >ids: new entry from @0×49: [Y] set-ids(i=2939fa53-26d6-4f71-9091-fdf520ae1b1f, l=1.1, y=1, f=3, e=9)
+2020-09-11 13:06:35.471 +02:00 [INF] [1] lem
+2020-09-11 13:06:35.471 +02:00 [INF] >lem: Value=[nouum] NormValue=[nouum]
+2020-09-11 13:06:35.471 +02:00 [INF] [2] wit
+2020-09-11 13:06:35.471 +02:00 [INF] >wit: Witness=O
+2020-09-11 13:06:35.471 +02:00 [INF] >wit: Witness=G
+2020-09-11 13:06:35.471 +02:00 [INF] >wit: Witness=R
+```
+
+This details the processing of set number 9, i.e. the 9th apparatus entry handled by the pipeline. The `ids` command at index 0 is followed by a lemma region, which sets the `lem` property of the target apparatus entry (both in its literal and normalized form); then, 3 witnesses are set in a single `wit` region: `O`, `G`, `R`.
+
+This is the resulting JSON: an apparatus entry structure, with type=replacement (0), lemma `nouum`, and 3 witnesses:
+
+```json
+{
+    "type": 0,
+    "tag": "9",
+    "value": "nouum",
+    "normValue": "nouum",
+    "isAccepted": false,
+    "groupId": null,
+    "witnesses": [
+    {
+        "value": "O",
+        "note": null
+    },
+    {
+        "value": "G",
+        "note": null
+    },
+    {
+        "value": "R",
+        "note": null
+    }
+    ],
+    "authors": [],
+    "note": null
+},
+```
+
 ## (5) Import JSON
 
-TODO: complete
+Finally, items with their text parts on one side, and their apparatus parts on another side, gets imported into a newly created Cadmus DB.
+
+Apart from inspecting the DB, you will then be able to browse its content from the Cadmus editor.
