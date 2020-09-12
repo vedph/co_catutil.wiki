@@ -186,7 +186,7 @@ To better understand the behavior of the pipeline, you can also inspect the log,
 
 This details the processing of set number 9, i.e. the 9th apparatus entry handled by the pipeline. The `ids` command at index 0 is followed by a lemma region, which sets the `lem` property of the target apparatus entry (both in its literal and normalized form); then, 3 witnesses are set in a single `wit` region: `O`, `G`, `R`.
 
-This is the resulting JSON: an apparatus entry structure, with type=replacement (0), lemma `nouum`, and 3 witnesses:
+This is the resulting JSON: an apparatus entry structure, with type=replacement (0), lemma `nouum`, and 3 witnesses (this JSON code is from the JSON output of the pipeline):
 
 ```json
 {
@@ -214,6 +214,15 @@ This is the resulting JSON: an apparatus entry structure, with type=replacement 
     "note": null
 },
 ```
+
+A first class of issues can arise with **region detection**: should any region appear in the wrong place, or with the wrong extent, the possible reasons in theory are:
+
+1. the pattern used to define the region is not valid for this case.
+2. the pattern used to define the region is valid, but its implementation is faulty. This happens much less often, but can be possible in corner cases.
+
+When reason (1) is detected, we have two options according to the scenario: if this is really a corner case (either because it's difficult to define a non ambiguous pattern, or because it's too complex to be worth it), we can take no action and leave the error to be manually fixed during edit. If instead we can improve the definition, we should examine all the possible cases of the issue, and determine a pattern for it. Once this is done, we can collect the evidence, formulate a pattern, and execute the pipeline again to get new results. This will progressively improve the conversion process, up to the point where it no more convenient trying to enhance it, but it's rather more efficient to leave issues to manual fix.
+
+Another, rather common issue would instead probably arise with **fragments location**: each apparatus fragment (i.e. a set of related apparatus entries) must be referred to a specific portion of its verse. There are a number of strategies to try to best guess its location, but when ambiguity rises beyond a certain treshold they are discarded, and we just give up finding a location. In this case, the fragment will be located at an X value greater than or equal to 1000, thus signaling that there is an issue, often to be fixed by manual edit.
 
 ## (5) Import JSON
 
