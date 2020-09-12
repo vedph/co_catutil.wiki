@@ -46,7 +46,7 @@ There should be 1 record for each line, in the order chosen by the editor. In ea
 
 All the text lines for all the poems should be found here, distributed into Cadmus items as required by each poem's length. When a poem is split into several items, usually this should happen at a line where end of line and end of sentence coincide.
 
-2. see the apparatus fragments in the `fragment` table. For each of the poem's verse, you have 1 or more fragments, i.e. groups of apparatus entries, which originally were separated by ` | ` in the whole apparatus text. You can get them using a query like this (here we're asking for the fragments linked to the first verse):
+2. see the apparatus fragments in the `fragment` table. For each of the poem's verse, you have 1 or more fragments, i.e. groups of apparatus entries, which originally were separated by `|` in the whole apparatus text. You can get them using a query like this (here we're asking for the fragments linked to the first verse):
 
 ```sql
 SELECT id,value FROM fragment
@@ -55,7 +55,7 @@ WHERE lineId='1.1' ORDER BY ordinal
 
 Every fragment gets an arbitrary number as its ID (here 1-3), and a value with its text. In that value, each italic span is included between underscores (`_`). Also, in the fragment's text semicolons surrounded by whitespaces separate each single apparatus entry.
 
-3. see the apparatus fragments entries. The apparatus entries have been extracted into the `entry` table, by splitting each fragment's text into entries at each divider (` : `). We can get the entries related to the above fragment 1 with this query:
+3. see the apparatus fragments entries. The apparatus entries have been extracted into the `entry` table, by splitting each fragment's text into entries at each divider (`:`). We can get the entries related to the above fragment 1 with this query:
 
 ```sql
 SELECT id,value FROM entry
@@ -63,8 +63,85 @@ WHERE fragmentId=1
 ORDER BY ordinal;
 ```
 
-Thus, every line with an apparatus should have at least 1 fragment; and each fragment should have at least 1 entry. Usually they have more than 1, and you can easily check whether they have been correctly extracted from the original text, by looking at its dividers (` | ` and ` : `).
+Thus, every line with an apparatus should have at least 1 fragment; and each fragment should have at least 1 entry. Usually they have more than 1; you can easily check whether they have been correctly extracted from the original text by looking at its dividers (`|` and `:`).
 
 ## (2) Parse Text
+
+In this step the MySql database gets parsed into a set of JSON files, representing the Cadmus items with their text parts. This is also when the `itemId` column in the `line` table of the _MySql database_ is updated so that it reflects the mapping between lines and their Cadmus items.
+
+To open a JSON file you just need the plain text editor of your choice. Several of them have syntax coloring and other special capabilities for formats like JSON. You can also use online editors like [this one](https://jsoneditoronline.org/#).
+
+In the output, each _item_ has a single tiled text part, representing a whole poem or any of its parts, when it's long enough to be split into several items.
+
+You should see that each item has a set of properties: the `id` corresponds to the `itemId` in the `line` table of the MySql database; `title` and `description` reflect the item's content (the title is worded so that items are sorted as desired: e.g. `001 01...` means poem=001 and text part=01; in most cases there is a single text part, except for longer poems).
+
+Among the item's parts, you will find only a single tiled text part, having some metadata, a citation, and a set of rows. Each row corresponds to a verse, has an `y` coordinate (1=verse 1, etc.), and a set of `tiles`. Here the tile is just a graphical word (numbered from 1 as found in its `x` property). Both rows and tiles may carry additional metadata. In our case, we add `_id` and `_ord` to each row, to reflect the line ID in the MySql database, and its ordinal number in the poem (as defined by the `ordinal` field in the database).
+
+Notice that having to preserve line-related metadata like its "number" is one of the reasons why we choose the tiled text part (another being that MQDQ too relies on this to preserve its own legacy metadata).
+
+## (3) Build Bibliography Lookup
+
+This step builds the bibliography JSON lookup data file from the source XLS bibliography file, and also dump all the bibliographic references which can be built from that data.
+
+The JSON data file is named `biblio-lookup.json`; the dump file is named `biblio-lookup-dump.txt`. These lookup data will be required in parsing the apparatus, in order to detect bibliographic references in the text.
+
+Parsing relies on the most common patterns, but it might happen that some details (or eventually mistakes) cause issues here.
+
+The JSON file is the data file used in detecting references. It is contains a list of entries, each with authors, date, editor date, and target reference (used for cross-reference entries), like this:
+
+```json
+[
+  {
+    "Authors": [
+      {
+        "LastName": "Agar",
+        "FirstName": "T.L.",
+        "Note": null
+      }
+    ],
+    "Date": "1925",
+    "EditorDate": null,
+    "TargetRef": null
+  },
+  {
+    "Authors": [
+      {
+        "LastName": "Agnesini",
+        "FirstName": "Alex",
+        "Note": null
+      }
+    ],
+    "Date": "2009",
+    "EditorDate": null,
+    "TargetRef": null
+  }
+]
+```
+
+From this file, the dump is generated to allow users check all the possible citations that the parser will try to find in the context of the apparatus' text. For instance:
+
+```txt
+Agar
+Agnesini
+Ahlwardt
+Akbar Khan 1967
+Akbar Khan 1969
+Albini
+Ald. 1502
+Ald. 1515
+Allen 1892
+Allen 1972
+Allen 1972a
+Allen 1974
+Allen 1983
+Allen 1989
+...
+```
+
+As you can see, here the underlying convention is referencing an author by its last name, followed by the year when required to distinguish between several works. This is just a dump file, and can be used to diagnose cases where a bibliographic reference is not caught properly in the following steps.
+
+## (4) Parse Apparatus
+
+## (5) Import JSON
 
 TODO: complete
