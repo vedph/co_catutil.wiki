@@ -14,6 +14,26 @@ You need to have a MySql service at hand. The easiest way is just running it fro
 docker run --name mssql -e "ACCEPT_EULA=Y" -e "MSSQL_SA_PASSWORD=P4ss-W0rd!" -p 1433:1433 -v c:/data/mssql:/var/opt/mssql/data -d mcr.microsoft.com/mssql/server:2017-latest-ubuntu
 ```
 
+On **Linux** (<https://phoenixnap.com/kb/mysql-docker-container>):
+
+```bash
+mkdir -p /storage/docker/mysql-data
+docker run \
+--detach \
+--name=mysql \
+--env="MYSQL_ROOT_PASSWORD=P4ss-W0rd!" \
+--publish 6603:3306 \
+--volume=/root/docker/mysql/conf.d:/etc/mysql/conf.d \
+--volume=/storage/docker/mysql-data:/var/lib/mysql \
+mysql
+```
+
+On **Mac** (Docker can be downloaded from <https://docs.docker.com/docker-for-mac/install/>), create a folder to hold your data, under the `Users/YOURUSERNAME/` folder, e.g. `Users/YOURUSERNAME/mysql/`, and run:
+
+```bash
+docker run --name mysql -v /Users/YOURUSERNAME/mysql:/var/lib/mysql -p 3306:3306 -d -e MYSQL_ROOT_PASSWORD=P4ss-W0rd! mysql
+```
+
 ## (1) Import CO Text
 
 This step imports XLS files into a MySql database, so the input is a set of XLS (legacy Excel format) files, and the output is a MySql database.
