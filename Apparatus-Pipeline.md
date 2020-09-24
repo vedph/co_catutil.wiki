@@ -225,6 +225,7 @@ Given that even the most detailed documentation provided by an author must be fa
 - `ids`: this is the text introduced by the entry reader when reading the source database. It is used to get the IDs of the fragment and entry records.
 - `wit`: witnesses: the main manuscripts.
 - `lem`: the lemma is an important region, because it is the entry's value in the target model, and also defines its type. In general, an entry with a lemma is a variant (insertion, replacement, or deletion), whereas one without it is either a deletion (when the whole verse is being deleted) or a comment.
+- `lem-var`: a variant of the lemma, e.g. `arida uel arrida`, where the `arida` is the lemma and `arrida` its alternative variant.
 - `del-lem`: a deletion annotation following a lemma.
 - `del-txt-rng`: a deletion of a text range, with references to the first and last words.
 - `del-rng`: a deletion of a text range without textual references.
@@ -357,6 +358,44 @@ prp italic=0
 ```
 
 Here `Cui` is the lemma.
+
+### Region lem-var
+
+Variant of lemma, introduced by an italic `uel` immediately after the lemma.
+
+```json
+{
+  "Id": "region-detector.pattern",
+  "Options": {
+    "Tag": "lem-var",
+    "IsAnchoredAtStart": true,
+    "IsWholeRegionInA": true,
+    "OffsetA": 3,
+    "PatternEntriesA": [
+      "cmd set-ids",
+      "prp italic=0",
+      "txt$^[^0-9]+$",
+      "prp italic=1",
+      "txt$^\\s*uel\\s*$",
+      "prp italic=0",
+      "txt$^[^0-9]+$"
+    ]
+  }
+},
+```
+
+Example:
+
+```txt
+cmd set-ids(i=2939fa53-26d6-4f71-9091-fdf520ae1b1f, l=1.2, y=2, f=4, e=11)
+txt arida
+prp italic=1
+txt uel
+prp italic=0
+txt arrida
+```
+
+Here `arida` is the lemma, detected by its own detector; `arrida` is its variant.
 
 ### Region del-lem
 
