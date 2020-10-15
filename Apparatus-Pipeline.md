@@ -359,6 +359,63 @@ prp italic=0
 
 Here `Cui` is the lemma.
 
+Also, a variant of this pattern is the lemma preceded by the verse number, which is covered by these other two entries:
+
+```json
+{
+  "Id": "region-detector.pattern",
+  "Options": {
+    "Tag": "lem",
+    "IsAnchoredAtStart": true,
+    "IsWholeRegionInA": true,
+    "OffsetA": 3,
+    "PatternEntriesA": [
+      "cmd set-ids",
+      "txt$^[0-9]",
+      "prp italic=1",
+      "txt$^[^0-9]+$"
+    ]
+  }
+},
+{
+  "Id": "region-detector.pattern",
+  "Options": {
+    "Tag": "lem",
+    "IsAnchoredAtStart": true,
+    "IsWholeRegionInA": true,
+    "OffsetA": 4,
+    "PatternEntriesA": [
+      "cmd set-ids",
+      "prp italic=1",
+      "txt$^[0-9]",
+      "prp italic=0",
+      "txt$^[^0-9]+$"
+    ]
+  }
+},
+```
+
+Examples (number in italic):
+
+```txt
+cmd set-ids(i=d3489f23-db51-4d60-8c5f-423537a40bd5, l=1.8, y=8, f=17, e=33)
+prp italic 1
+txt 1.8-9
+prp italic 0
+txt habe tibi quicquid hoc libelli; / qualecumque, quod
+```
+
+where "habe tibi..." etc. is `lem`, and (number not in italic):
+
+```txt
+cmd set-ids(i=d3489f23-db51-4d60-8c5f-423537a40bd5, l=1.8, y=8, f=18, e=34)
+txt 1.8
+prp italic 1
+txt habe tibi
+```
+
+where "habe tibi" is `lem`.
+
 ### Region lem-var
 
 Variant of lemma, introduced by an italic `uel` immediately after the lemma.
