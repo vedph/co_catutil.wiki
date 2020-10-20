@@ -149,6 +149,31 @@ An escape filter with 2 escape decoders is used to decode text escapes into non 
 - a decoder targets the ID escape added by the reader, producing a `set-ids` command from it.
 - another decoder targets the `_` Markdown escape, which toggles italic, producing a property entry from it.
 
+### References Interpolated with Death Date Filter
+
+This filter handles the case of bibliographic references interpolated with a death date. Bibliographic references are in italic, but when a death date is interpolated between the author's name and his date, this produces a number of unnecessary splits in the sequence of entries, due to the fact that for aesthetic purposes the brackets and the dagger are not in italic.
+
+Thus, the filter looks for this sequence:
+
+1. italic=1
+2. text starting with a non-digit
+3. italic=0
+4. optional whitespace(s) + `(` + dagger + optional whitespace(s)
+5. italic=1
+6. text starting with a digit
+7. italic=0
+8. text including only `)` eventually surrounded by whitespace(s)
+9. italic=1
+10. text starting with a digit
+
+When this sequence is found, its whole text gets extracted and becomes a unique txt entry which replaces the whole sequence found, except for the initial italic=1. We thus get a result like this:
+
+```txt
+prp italic=1
+txt Parthenius 1485 et B. Guarinus (†1503) 1521 e Seruio
+prp italic=0
+```
+
 ### Text Splitter Filter
 
 ```json

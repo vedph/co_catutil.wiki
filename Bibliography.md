@@ -98,4 +98,12 @@ The detection strategy is then:
 
 1. parse the Excel document with bibliographic data, extracting from it only authors and dates into a JSON document.
 2. load this document building an in-memory structure (trie) optimized for looking up all the references for each author's work, built as specified above.
-3. in the detector, scan each apparatus entry's text by looking for any of the references in the trie.
+3. expand the loaded list with zero or more expanders.
+4. in the detector, scan each apparatus entry's text by looking for any of the references in the trie.
+
+### List Expanders
+
+Expanders are components designed to take the loaded list and expand the references built from it. Currently, there are 2 expanders:
+
+- an inflecting expander, which provides the inflected genitive, dative/ablative and accusative forms for any single author ending with `us`. This allows detecting cases like "teste Mureto" besides "Muretus". In this case, the parser will then restore the paradigmatic, nominative form when building the authors list (via `BrReplacements.txt`, which is a generic mechanism to replace any reference with another one).
+- an importing expander, which just adds new entries from a manually defined list. This allows detecting corner cases like interpolated references (e.g. "Guarinus (†1503) 1521"), or multiple condensed references (like "Puccio 1502b 1502m 1502p 1502vi"; this latter type will be properly handled by the `br` region parser by multiplying the references, one for each single one).
