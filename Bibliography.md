@@ -107,3 +107,27 @@ Expanders are components designed to take the loaded list and expand the referen
 
 - an inflecting expander, which provides the inflected genitive, dative/ablative and accusative forms for any single author ending with `us`. This allows detecting cases like "teste Mureto" besides "Muretus". In this case, the parser will then restore the paradigmatic, nominative form when building the authors list (via `BrReplacements.txt`, which is a generic mechanism to replace any reference with another one).
 - an importing expander, which just adds new entries from a manually defined list. This allows detecting corner cases like interpolated references (e.g. "Guarinus (†1503) 1521"), or multiple condensed references (like "Puccio 1502b 1502m 1502p 1502vi"; this latter type will be properly handled by the `br` region parser by multiplying the references, one for each single one).
+
+## Architecture
+
+Bibliography is currently only partially parsed, because at this stage we just need as much information as required to detect references in the apparatus text. Anyway, the more articulated infrastructure you see here is in place to allow a full import of bibliographic information in the future.
+
+The picture below summarizes the current process: we start from the XLS file, and use the `XlsBiblioReader` to parse it, row by row, and get a structured representation of each bibliographic record (`BiblioItem`).
+
+[[/images/biblio.png|CO Bibliography]]
+
+This reader is used by the `XlsBiblioLookup` component to build a JSON-based list of these bibliographic records, so that they can be later loaded in their structured form. This component provides a lookup service into all these records.
+
+The `BiblioReferenceFinder` uses the lookup component to detect all the bibliographic references in the context of a given text. In turn, it’s wrapped into a region detector which gets injected into the apparatus conversion pipeline, the `BiblioRefRegionDetector`. This is one of the many region detectors used there, which has the task of detecting bibliographic references in any text entry.
+
+This pipeline component is configurable: it must get a lookup file, the JSON file saved by the lookup component; optionally, it can get:
+
+- a list of manually-defined references, which integrate the list produced by the lookup component (should any manual reference duplicate an entry already existing in the automatically produced list, it will just be ignored).
+- a boolean option to enable inflection of Latin names ending with `-us` (this of course assumes that any name ending in `-us` is a thematic declension Latin name, which might not always be the case; but increasing the list with non-existing references will do no harm anyway).
+ 
+When these options are enabled, the detector component makes use of a set of sibling components whose task is expanding the references list in some way. All these components implement the IBiblioRefExpander interface:
+
+- the `InflectingBiblioRefExpander` expands any reference with an author ending with `-us` into inflected variants ending with `-i`, `-o`, `-um`.
+- the `ImportingBiblioRefExpander` adds to the references those read from the manual list of additions.
+
+These expanders get passed to the `XlsBiblioLookup` component, which uses them when loading the parsed list, thus integrating it. Thus, once the this list gets loaded it already includes all the variants coming from inflection and manual additions; the bibliographic references region detector will then be able to detect all the references matching any of the entries found in the lookup list thus built.
